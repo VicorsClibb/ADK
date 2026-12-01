@@ -11,10 +11,15 @@ public class RBHeurestik {
     int antalScener;
     int antalActors;
 
-    boolean[][] possibleActors;
+    boolean[][] possibleActors; //[roll][actor]
     int[] antalMS;
 
-    boolean[][] deladScen;
+    boolean[][] deladScen; //[roll][roll]
+
+    boolean[][] tilldeladeRoller; //roller tilldelade till en actor i [actor][roll]
+    int[] tilldeladActor; //actor som spelar en roll i
+
+    int superCount = 0;
 
     void readRB(){
 
@@ -26,6 +31,9 @@ public class RBHeurestik {
         antalMS = new int[antalRoller + 1]; //antal möjliga skådespelare
 
         deladScen = new boolean[antalRoller + 1][antalRoller + 1];
+
+        tilldeladeRoller = new boolean[antalActors + antalRoller + 1][antalRoller + 1];
+        tilldeladActor = new int[antalRoller + 1];
         
 
         for(int i = 1; i <= antalRoller; i++){
@@ -61,6 +69,49 @@ public class RBHeurestik {
 
         //funktions anrop till heuristiken
 
+    }
+
+
+    //Avgör om en roll kan giltigt tilldelas till en person i nuläget.
+    //Får inte (och det borde aldrig behövas) anropas med en supreskådis
+    boolean giltigTilldelning(int roll, int actor){
+
+        if(possibleActors[roll][actor] == false){
+
+            return false;
+
+        }
+        
+        for(int i = 1; i <= antalRoller; i++){
+
+            if(tilldeladeRoller[actor][i]){
+                int harRoll = i;
+
+                if(deladScen[roll][harRoll]){
+
+                    return false;
+                }
+            }
+        }
+        
+        if(actor == 1 || actor == 2){
+
+            int andra = (actor == 1) ? 2 : 1;
+
+            for(int i = 1; i <= antalRoller; i++){
+                if(tilldeladeRoller[andra][i]){
+
+                    int andraDivaRoll = i;
+
+                    if(deladScen[roll][andraDivaRoll]){
+                        return false;
+                    }   
+                }
+            }
+
+        }
+
+        return true;
     }
 
     public static void main(String[] args) {
