@@ -124,6 +124,9 @@ public class RBHeurestik {
         antalSuper++;
     }
 
+    //Tilldelar divorna roller baserat på villkoren:
+    //r1 och r2 är olika roller
+    //r1 och r2 är i olika scener
     static void tilldelaDivor() {
         
         for (int r1 = 1; r1 <= antalRoller; r1++) {
@@ -131,7 +134,7 @@ public class RBHeurestik {
 
             for (int r2 = 1; r2 <= antalRoller; r2++) {
                 if (!possibleActors[r2][2]) continue;      // diva 2 kan inte spela r2
-                
+
                 if (r1 != r2 && !deladScen[r1][r2]) {
                     tilldeladeRoller[1][r1] = true;
                     tilldeladeRoller[2][r2] = true;
