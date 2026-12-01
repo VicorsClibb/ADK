@@ -31,7 +31,7 @@ public class RBHeurestik {
         for(int i = 1; i <= antalRoller; i++){
             antalMS[i] = io.getInt();
             
-            int temp = antalMS[i];
+            int temp = antalMS[i];  
 
             for(int j = 0; j < temp; j++){
                 possibleActors[i][io.getInt()] = true;
@@ -62,6 +62,11 @@ public class RBHeurestik {
         //funktions anrop till heuristiken
 
     }
+
+    ArrayList<Integer>[]tilldeladeRoller; //till skådis
+    tilldeladeRoller = new ArrayList[antalRoller + antalActors] // superskådisar n-1 stycken
+    for(int i = 0; i <)
+
 
     public static void main(String[] args) {
         RBHeurestik heurestik = new RBHeurestik();
