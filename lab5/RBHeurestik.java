@@ -1,6 +1,3 @@
-import java.util.ArrayList;
-import java.util.Iterator;
-
 public class RBHeurestik {
     //RB = rollbesättning
 
@@ -19,7 +16,7 @@ public class RBHeurestik {
     boolean[][] tilldeladeRoller; //roller tilldelade till en actor i [actor][roll]
     int[] tilldeladActor; //actor som spelar en roll i
 
-    int superCount = 0;
+    int[] tilldeladeRollerSuper;
 
     void readRB(){
 
@@ -34,6 +31,8 @@ public class RBHeurestik {
 
         tilldeladeRoller = new boolean[antalActors + antalRoller + 1][antalRoller + 1];
         tilldeladActor = new int[antalRoller + 1];
+
+        tilldeladeRollerSuper = new int[antalRoller]; // superskådisars roller (index 0 = k+1)
         
 
         for(int i = 1; i <= antalRoller; i++){
@@ -70,9 +69,6 @@ public class RBHeurestik {
         //funktions anrop till heuristiken
 
     }
-
-    }
-
 
     //Avgör om en roll kan giltigt tilldelas till en person i nuläget.
     //Får inte (och det borde aldrig behövas) anropas med en supreskådis
@@ -116,7 +112,6 @@ public class RBHeurestik {
         return true;
     }
 
-    int[] tilldeladeRollerSuper = new int[antalRoller]; // superskådisars roller (index 0 = k+1)
     int antalSuper = 0;
     void tilldelaSuper(int roll){
 
@@ -127,7 +122,7 @@ public class RBHeurestik {
     //Tilldelar divorna roller baserat på villkoren:
     //r1 och r2 är olika roller
     //r1 och r2 är i olika scener
-    static void tilldelaDivor() {
+    void tilldelaDivor() {
         
         for (int r1 = 1; r1 <= antalRoller; r1++) {
             if (!possibleActors[r1][1]) continue;          // diva 1 kan inte spela r1
@@ -154,5 +149,5 @@ public class RBHeurestik {
 
         heurestik.io.close();
     }
-
+}
 
