@@ -1,3 +1,5 @@
+import java.util.Arrays;
+
 public class RBHeurestik {
     //RB = rollbesättning
 
@@ -9,14 +11,16 @@ public class RBHeurestik {
     int antalActors;
 
     boolean[][] possibleActors; //[roll][actor]
-    int[] antalMS;
+    int[] antalMS; //antal möjliga skådespelare
 
     boolean[][] deladScen; //[roll][roll]
 
     boolean[][] tilldeladeRoller; //roller tilldelade till en actor i [actor][roll]
     int[] tilldeladActor; //actor som spelar en roll i
 
-    int[] tilldeladeRollerSuper;
+    int[] antalTilldeladeRoller; //antal tilldelade roller till en actor i
+
+    Integer[] sorterad; 
 
     void readRB(){
 
@@ -32,8 +36,7 @@ public class RBHeurestik {
         tilldeladeRoller = new boolean[antalActors + antalRoller + 1][antalRoller + 1];
         tilldeladActor = new int[antalRoller + 1];
 
-        tilldeladeRollerSuper = new int[antalRoller]; // superskådisars roller (index 0 = k+1)
-        
+        antalTilldeladeRoller = new int[antalActors + antalRoller + 1];
 
         for(int i = 1; i <= antalRoller; i++){
             antalMS[i] = io.getInt();
@@ -112,11 +115,12 @@ public class RBHeurestik {
         return true;
     }
 
-    int antalSuper = 0;
-    void tilldelaSuper(int roll){
+    void tilldela(int roll, int actor){
+        tilldeladeRoller[actor][roll] = true;
 
-        tilldeladeRollerSuper[antalSuper] = roll;
-        antalSuper++;
+        tilldeladActor[roll] = actor;
+
+        antalTilldeladeRoller[actor]++;
     }
 
     //Tilldelar divorna roller baserat på villkoren:
@@ -131,14 +135,125 @@ public class RBHeurestik {
                 if (!possibleActors[r2][2]) continue;      // diva 2 kan inte spela r2
 
                 if (r1 != r2 && !deladScen[r1][r2]) {
-                    tilldeladeRoller[1][r1] = true;
-                    tilldeladeRoller[2][r2] = true;
+                    tilldela(r1, 1);
+                    tilldela(r2, 2);
                     return;       
                 }
             }
         }
     }
-  
+
+    int antalSuper = 0;
+    void tilldelaSuper(int roll){
+
+        antalSuper++;
+        int superID = antalActors + antalSuper;
+
+        tilldela(roll, superID);
+
+    }
+    
+
+    void sortera(){
+        sorterad = new Integer[antalRoller];
+
+        for(int i = 0; i < antalRoller; i++){
+            sorterad[i] = i + 1;
+        }
+
+        Arrays.sort(sorterad, (a, b) -> antalMS[a] - antalMS[b]);
+    }
+
+    int chooseActor(boolean[] provad){
+
+        int choice = -1;
+
+        int prevMaxTilldelade = -1;
+
+        for(int i = 1; i <= antalActors; i++){
+
+            if(provad[i]){
+                continue;
+            }
+
+            if(antalTilldeladeRoller[i] > prevMaxTilldelade){
+                
+                choice = i;
+                prevMaxTilldelade = antalTilldeladeRoller[i];
+            }
+        }
+
+        return choice;
+    }
+
+    void heurestik(){
+        tilldelaDivor();
+
+        //sortera
+
+        for (int roll : sorterad) {
+            
+
+            if(tilldeladActor[roll] != 0){
+                continue;
+            }
+
+            boolean placerad = false;
+
+            boolean[] provad = new boolean[antalActors + 1];
+
+            while(!placerad){
+                int choice = chooseActor(provad);
+
+                if (choice == -1){
+                    break;
+                }
+
+                provad[choice] = true;
+
+                if(giltigTilldelning(roll, choice)){
+                    tilldela(roll, choice);
+
+                    placerad = true;
+                }
+            }
+
+            if(!placerad){
+                tilldelaSuper(roll);
+            }
+        }
+    }
+
+    void writeRB(){
+
+        int antalActorsMedRoller = 0;
+        
+        for (int i = 1; i <= antalActors + antalSuper; i++){
+            if(antalTilldeladeRoller[i] > 0){
+                antalActorsMedRoller++;
+            }
+        }
+
+        io.println(antalActorsMedRoller);
+
+        for(int i = 1; i <= antalActors + antalSuper; i++){
+
+            if(antalTilldeladeRoller[i] == 0){
+                continue;
+            }
+
+            io.print(i + " " + antalTilldeladeRoller[i]);
+
+            for(int j = 1; j <= antalRoller; j++){
+                if(tilldeladeRoller[i][j]){
+                    io.print(" " + j);
+                }
+            }
+            io.println();
+        }
+    }
+
+
 
     public static void main(String[] args) {
         RBHeurestik heurestik = new RBHeurestik();
@@ -146,6 +261,12 @@ public class RBHeurestik {
         heurestik.io = new Kattio(System.in, System.out);
 
         heurestik.readRB();
+
+        heurestik.sortera();
+
+        heurestik.heurestik();
+
+        heurestik.writeRB();
 
         heurestik.io.close();
     }
