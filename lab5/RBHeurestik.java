@@ -153,7 +153,7 @@ public class RBHeurestik {
 
     }
     
-
+    //Sorterar lisa med roll id efter de som har minst antal kandidater
     void sortera(){
         sorterad = new Integer[antalRoller];
 
