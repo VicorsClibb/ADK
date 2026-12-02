@@ -11,16 +11,16 @@ public class RBHeurestik {
     int antalActors;
 
     boolean[][] possibleActors; //[roll][actor]
-    int[] antalMS;
+    int[] antalMS; //antal möjliga skådespelare
 
     boolean[][] deladScen; //[roll][roll]
 
     boolean[][] tilldeladeRoller; //roller tilldelade till en actor i [actor][roll]
     int[] tilldeladActor; //actor som spelar en roll i
 
-    int[] antalTilldeladeRoller;
+    int[] antalTilldeladeRoller; //antal tilldelade roller till en actor i
 
-    Integer[] sorterad;
+    Integer[] sorterad; 
 
     void readRB(){
 
@@ -226,8 +226,32 @@ public class RBHeurestik {
 
     void writeRB(){
 
+        int antalActorsMedRoller = 0;
+        
+        for (int i = 1; i <= antalActors + antalSuper; i++){
+            if(antalTilldeladeRoller[i] > 0){
+                antalActorsMedRoller++;
+            }
+        }
+
+        io.println(antalActorsMedRoller);
+
+        for(int i = 1; i <= antalActors + antalSuper; i++){
+
+            if(antalTilldeladeRoller[i] == 0){
+                continue;
+            }
+
+            io.print(i + " " + antalTilldeladeRoller[i]);
+
+            for(int j = 1; j <= antalRoller; j++){
+                if(tilldeladeRoller[i][j]){
+                    io.print(" " + j);
+                }
+            }
+            io.println();
+        }
     }
-    
 
 
 
@@ -239,6 +263,10 @@ public class RBHeurestik {
         heurestik.readRB();
 
         heurestik.sortera();
+
+        heurestik.heurestik();
+
+        heurestik.writeRB();
 
         heurestik.io.close();
     }
