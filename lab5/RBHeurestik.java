@@ -83,6 +83,8 @@ public class RBHeurestik {
 
         }
         
+        //Kontrollerar att given roll inte är i samma scen som en annan
+        //roll actor innehar.
         for(int i = 1; i <= antalRoller; i++){
 
             if(tilldeladeRoller[actor][i]){
@@ -95,6 +97,8 @@ public class RBHeurestik {
             }
         }
         
+        //Om given skådis är en diva kontrollerar den att rollen inte delar
+        //scen med den andra divan.
         if(actor == 1 || actor == 2){
 
             int andra = (actor == 1) ? 2 : 1;
@@ -115,6 +119,7 @@ public class RBHeurestik {
         return true;
     }
 
+    //Tilldelar actor roll, ger rollen sin actor.
     void tilldela(int roll, int actor){
         tilldeladeRoller[actor][roll] = true;
 
@@ -154,6 +159,8 @@ public class RBHeurestik {
     }
     
 
+    //Comparator och sort
+    //rollen med minst antal skådisar först.
     void sortera(){
         sorterad = new Integer[antalRoller];
 
@@ -164,6 +171,7 @@ public class RBHeurestik {
         Arrays.sort(sorterad, (a, b) -> antalMS[a] - antalMS[b]);
     }
 
+    //Maxsökning för att finna skådis med flest roller i nutid
     int chooseActor(boolean[] provad){
 
         int choice = -1;
@@ -191,6 +199,7 @@ public class RBHeurestik {
 
         //sortera
 
+        //Kollar på rollen med minst möjliga skådisar
         for (int roll : sorterad) {
             
 
@@ -203,7 +212,7 @@ public class RBHeurestik {
             boolean[] provad = new boolean[antalActors + 1];
 
             while(!placerad){
-                int choice = chooseActor(provad);
+                int choice = chooseActor(provad); //hämtar skådis med flest roller (atm)
 
                 if (choice == -1){
                     break;
