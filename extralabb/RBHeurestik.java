@@ -1,4 +1,5 @@
 import java.util.Arrays;
+import java.util.Random;
 
 public class RBHeurestik {
     //RB = rollbesättning
@@ -22,6 +23,12 @@ public class RBHeurestik {
 
     Integer[] sorterad; 
 
+    int max = Integer.MAX_VALUE;
+
+    Random random = new Random();
+
+    boolean[] provadActorFlytta;
+
     void readRB(){
 
         antalRoller = io.getInt();
@@ -37,6 +44,9 @@ public class RBHeurestik {
         tilldeladActor = new int[antalRoller + 1];
 
         antalTilldeladeRoller = new int[antalActors + antalRoller + 1];
+
+        //Extralabb
+        provadActorFlytta = new boolean[antalActors + antalRoller + 1];
 
         for(int i = 1; i <= antalRoller; i++){
             antalMS[i] = io.getInt();
@@ -199,8 +209,6 @@ public class RBHeurestik {
 
         //Kollar på rollen med minst möjliga skådisar
         for (int roll : sorterad) {
-            
-
             if(tilldeladActor[roll] != 0){
                 continue;
             }
@@ -260,9 +268,118 @@ public class RBHeurestik {
         }
     }
 
+    void taBortRoll(int roll, int actor){
+        tilldeladeRoller[actor][roll] = false;
+
+        tilldeladActor[roll] = 0;
+
+        antalTilldeladeRoller[actor]--;
+    }
+
+
+    int chooseActorMin(boolean [] provad){
+
+        int choice = -1;
+
+        int prevMinTilldelade = max;
+
+        for(int i = 1; i <= antalActors + antalSuper; i++){
+
+            if(provad[i]){
+                continue;
+            }
+            //Skippa de som har 0 roller
+            if(antalTilldeladeRoller[i] == 0){
+                continue;
+            }  
+            
+            //Skippa divor med endast en roll
+            if(antalTilldeladeRoller[i] == 1 && (i == 1 || i == 2)){
+                continue;
+            }
+
+            if(antalTilldeladeRoller[i] < prevMinTilldelade){
+                
+                choice = i;
+                prevMinTilldelade = antalTilldeladeRoller[i];
+            }
+        }
+        return choice;
+    }
+
+    int chooseRandom(int actor){
+        int k = random.nextInt(antalTilldeladeRoller[actor]);
+        
+        for(int i = 1; i <= antalRoller; i++){
+
+            if(tilldeladeRoller[actor][i]){
+                if(k == 0){
+                    return i;
+                }
+
+                k--;
+            }
+        }
+        return -1;
+    }
+
+    //
+    boolean localSearch(){
+        //välj skådespelare med minst antal roller
+        boolean[] provadActorTilldela = new boolean[antalActors + antalRoller + 1];
+
+        int choice = chooseActorMin(provadActorFlytta);
+
+        if(choice == -1){
+            return false;
+        }
+
+        provadActorFlytta[choice] = true;
+        provadActorTilldela[choice] = true;
+        
+        //välj random av de rollerna
+
+        int randomRoll = chooseRandom(choice);
+
+
+        
+        //ta bort den
+        taBortRoll(randomRoll, choice);
+        //tilldela den till skådespelaren med flest roller som det är giltigt att göra till (försök tills hitta)
+
+        for(int i = 1; i <= antalRoller; i++){
+
+            int tilldela = chooseActor(provadActorTilldela);
+
+            if(tilldela == -1 || antalTilldeladeRoller[tilldela] == 0){
+                break;
+            }   
+
+            provadActorTilldela[tilldela] = true;
+
+            if(giltigTilldelning(randomRoll, tilldela)){
+                tilldela(randomRoll, tilldela);
+
+                break;
+            }
+        }
+
+        if(tilldeladActor[randomRoll] == 0){
+            tilldela(randomRoll, choice);
+
+            return false;
+        }else{
+
+            Arrays.fill(provadActorFlytta, false);
+
+            return true;
+        }
+    }
 
 
     public static void main(String[] args) {
+        long maxTid = System.nanoTime() + 1800000000L;
+
         RBHeurestik heurestik = new RBHeurestik();
 
         heurestik.io = new Kattio(System.in, System.out);
@@ -270,8 +387,13 @@ public class RBHeurestik {
         heurestik.readRB();
 
         heurestik.sortera();
-
+        
         heurestik.heurestik();
+
+        
+        while(System.nanoTime() < maxTid){
+            heurestik.localSearch();
+        }
 
         heurestik.writeRB();
 
