@@ -23,11 +23,21 @@ public class RBHeurestik {
 
     Integer[] sorterad; 
 
+    int antalSuper = 0;
+
+    //Extralabb
+
     int max = Integer.MAX_VALUE;
 
     Random random = new Random();
 
     boolean[] provadActorFlytta;
+
+    int antalUsed = 0;
+
+    int[] bestActor;
+
+    int bestAntal;
 
     void readRB(){
 
@@ -47,6 +57,9 @@ public class RBHeurestik {
 
         //Extralabb
         provadActorFlytta = new boolean[antalActors + antalRoller + 1];
+
+        bestActor = new int[antalRoller + 1];
+
 
         for(int i = 1; i <= antalRoller; i++){
             antalMS[i] = io.getInt();
@@ -131,11 +144,18 @@ public class RBHeurestik {
 
     //Tilldelar actor roll, ger rollen sin actor.
     void tilldela(int roll, int actor){
+
+        if(antalTilldeladeRoller[actor] == 0){
+            antalUsed++;
+        }
+
         tilldeladeRoller[actor][roll] = true;
 
         tilldeladActor[roll] = actor;
 
         antalTilldeladeRoller[actor]++;
+
+        
     }
 
     //Tilldelar divorna roller baserat på villkoren:
@@ -158,7 +178,6 @@ public class RBHeurestik {
         }
     }
 
-    int antalSuper = 0;
     void tilldelaSuper(int roll){
 
         antalSuper++;
@@ -269,6 +288,11 @@ public class RBHeurestik {
     }
 
     void taBortRoll(int roll, int actor){
+
+        if(antalTilldeladeRoller[actor] == 1){
+            antalUsed--;
+        }
+
         tilldeladeRoller[actor][roll] = false;
 
         tilldeladActor[roll] = 0;
@@ -294,7 +318,7 @@ public class RBHeurestik {
             }  
             
             //Skippa divor med endast en roll
-            if(antalTilldeladeRoller[i] == 1 && (i == 1 || i == 2)){
+            if(!removableDiva(i)){
                 continue;
             }
 
@@ -307,7 +331,7 @@ public class RBHeurestik {
         return choice;
     }
 
-    int chooseRandom(int actor){
+    int chooseRandomRoll(int actor){
         int k = random.nextInt(antalTilldeladeRoller[actor]);
         
         for(int i = 1; i <= antalRoller; i++){
@@ -339,7 +363,7 @@ public class RBHeurestik {
         
         //välj random av de rollerna
 
-        int randomRoll = chooseRandom(choice);
+        int randomRoll = chooseRandomRoll(choice);
 
 
         
@@ -376,9 +400,121 @@ public class RBHeurestik {
         }
     }
 
+    void saveBest(){
+        bestActor = Arrays.copyOf(tilldeladActor, antalRoller + 1);
+
+        bestAntal = antalUsed;
+    }
+
+    void wipe(){
+        antalUsed = 0;
+        
+        for (boolean[] rad : tilldeladeRoller) {
+            Arrays.fill(rad, false);
+        }
+
+        Arrays.fill(tilldeladActor, 0);
+        Arrays.fill(antalTilldeladeRoller, 0);
+        
+        for(int roll = 1; roll <= antalRoller; roll++){
+            tilldela(roll, bestActor[roll]);
+        }
+    }
+
+    boolean removableDiva(int actor){
+        if(antalTilldeladeRoller[actor] == 1 && (actor == 1 || actor == 2)){
+
+                return false;
+            }else{
+                return true;
+            }
+    }
+
+    int chooseRandomActor(int randomRoll, int prevActor){
+        int chosenActor = -1;
+
+        for(int i = 0; i < 1000; i++){
+
+            int randomActor = random.nextInt(antalActors) + 1;
+
+            if(randomActor == prevActor){
+                    continue;
+                }
+
+            if(antalTilldeladeRoller[randomActor] < 1){
+                continue;
+            }
+            
+            if(!giltigTilldelning(randomRoll, randomActor)){
+                continue;
+            }
+            
+            chosenActor = randomActor;
+            break;
+        }   
+
+        return chosenActor;
+    }
+
+    boolean acceptedUpdate(int diff, double T){
+        if(diff >= 0){
+            return true;
+        }else if((random.nextDouble() < Math.exp(diff / T))){
+            return true;
+        }else{
+            return false;
+        }
+    }
+
+    void annealing(double T){
+
+        int randomRoll = random.nextInt(antalRoller) + 1;
+
+        int randomRollsActor = tilldeladActor[randomRoll];
+
+        if(!removableDiva(randomRollsActor)){
+            return;
+        }
+
+        int chosenActor = chooseRandomActor(randomRoll, randomRollsActor);
+
+        if(chosenActor == -1){
+            return;
+        }
+
+        int nA = antalTilldeladeRoller[randomRollsActor];
+        int nB = antalTilldeladeRoller[chosenActor];
+
+        //Med målfunktion summan av kvadraterna av alla skådespelares tilldelade skådespelare. Målfunktionen blir större när rollerna
+        //är fördelade så att ett fåtal skådespelare har många roller, vilket vi vill här.
+        //Jämförelse av målfunktion: Kolla på skillnaden före och efter förflyttning av rollen.
+        //Före = nA² + nB², efter = (nA - 1)² + (nB + 1)²
+        //Efter - före => 2 * (nB - nA + 1).
+        
+        int diff = 2 * (nB - nA + 1);
+
+        boolean accept = acceptedUpdate(diff, T);
+        
+        if(accept){
+            taBortRoll(randomRoll, randomRollsActor);
+            tilldela(randomRoll, chosenActor);
+
+            if(antalUsed < bestAntal){
+                saveBest();
+            }
+        }else{
+            return;
+        }
+    }
+
 
     public static void main(String[] args) {
-        long maxTid = System.nanoTime() + 1800000000L;
+        long startTid = System.nanoTime();
+        long localSearchTid = startTid + 900000000L;
+        long maxTid = startTid + 1900000000L;
+
+        double t0 = 3;
+        double t1 = 0.2;
 
         RBHeurestik heurestik = new RBHeurestik();
 
@@ -391,9 +527,21 @@ public class RBHeurestik {
         heurestik.heurestik();
 
         
-        while(System.nanoTime() < maxTid){
+        while(System.nanoTime() < localSearchTid){
             heurestik.localSearch();
         }
+
+        heurestik.saveBest();
+
+        while(System.nanoTime() < maxTid){
+            double scalar = (double)(System.nanoTime() - localSearchTid) / (maxTid - localSearchTid);
+
+            double T = t0 * Math.pow(t1/t0, scalar);
+
+            heurestik.annealing(T);
+        }
+
+        heurestik.wipe();
 
         heurestik.writeRB();
 
